@@ -46,11 +46,11 @@ def grade_generation_grounded_in_documents_and_question(state: GraphState) -> st
 
     # Check if the generation is grounded in the documents
     score = hallucination_grader_chain.invoke({"documents": documents, "generation": generation})
-    if hallucinations_grade := score.binary_score:
+    if score.binary_score.lower() == "yes":
         log_info("---🤖 EVALUAR QUE LA RESPUESTA CONTESTA LA PREGUNTA---")
         # If grounded, check if the answer addresses the question
         score = answer_grader_chain.invoke({"question": question, "generation": generation})
-        if answer_grade := score.binary_score:
+        if score.binary_score.lower() == "yes":
             log_info("---🤖 DECISIÓN: GENERACIÓN DE RESPUESTA ATIENDE LA PREGUNTA---")
             return "useful"
         else:
@@ -112,15 +112,14 @@ workflow.add_conditional_edges(
     GENERATE, 
     grade_generation_grounded_in_documents_and_question,
     path_map={
-        "useful": END,           # End if answer is useful
-        "not useful": WEBSEARCH,  # Route to websearch if not grounded
-        "not supported": END, # Retry generation if not supported
+        "useful": END,             # End if answer is useful
+        "not useful": WEBSEARCH,   # Route to websearch if answer doesn't address question
+        "not supported": WEBSEARCH, # Route to websearch to complement when not grounded in docs
     },
 )
 
-# Add direct edges for websearch and generation completion
+# Add direct edge: after websearch always go to generate
 workflow.add_edge(WEBSEARCH, GENERATE)
-workflow.add_edge(GENERATE, END)
 
 # Compile the workflow into an executable app
 app = workflow.compile()

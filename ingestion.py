@@ -40,12 +40,12 @@ doc_splits = text_splitter.split_documents(docs_list)
 #    documents=doc_splits,
 #    collection_name="rag-chroma",
 #    embedding=OpenAIEmbeddings(),
-#    persist_directory="./.chroma",
+#    persist_directory=".",
 #)
 
 # Prepare a retriever using a persistent Chroma vector store
 retriever_vector = Chroma(
     collection_name="rag-chroma",
     embedding_function=OpenAIEmbeddings(),
-    persist_directory="./.chroma",
+    persist_directory=".",
 ).as_retriever()
